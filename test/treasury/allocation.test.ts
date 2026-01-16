@@ -9,8 +9,11 @@ describe("Treasury Allocation", function () {
     const TreasuryVault = await ethers.getContractFactory("TreasuryVault");
     const treasury = await TreasuryVault.deploy(admin.address);
 
-    const TreasuryAllocator = await ethers.getContractFactory("TreasuryAllocator");
-    const allocator = await TreasuryAllocator.deploy(await treasury.getAddress());
+    const TreasuryAllocator =
+      await ethers.getContractFactory("TreasuryAllocator");
+    const allocator = await TreasuryAllocator.deploy(
+      await treasury.getAddress(),
+    );
 
     return { treasury, allocator, admin };
   }
@@ -19,24 +22,40 @@ describe("Treasury Allocation", function () {
     it("should have correct default limits", async function () {
       const { treasury } = await loadFixture(deployTreasuryFixture);
 
-      expect(await treasury.getAllocationLimit(0)).to.equal(ethers.parseEther("1000"));
-      expect(await treasury.getAllocationLimit(1)).to.equal(ethers.parseEther("500"));
-      expect(await treasury.getAllocationLimit(2)).to.equal(ethers.parseEther("100"));
+      expect(await treasury.getAllocationLimit(0)).to.equal(
+        ethers.parseEther("1000"),
+      );
+      expect(await treasury.getAllocationLimit(1)).to.equal(
+        ethers.parseEther("500"),
+      );
+      expect(await treasury.getAllocationLimit(2)).to.equal(
+        ethers.parseEther("100"),
+      );
     });
 
     it("should allow admin to update bucket config", async function () {
       const { treasury, admin } = await loadFixture(deployTreasuryFixture);
 
-      await treasury.connect(admin).setBucketConfig(0, ethers.parseEther("2000"), ethers.parseEther("20"));
+      await treasury
+        .connect(admin)
+        .setBucketConfig(0, ethers.parseEther("2000"), ethers.parseEther("20"));
 
-      expect(await treasury.getAllocationLimit(0)).to.equal(ethers.parseEther("2000"));
+      expect(await treasury.getAllocationLimit(0)).to.equal(
+        ethers.parseEther("2000"),
+      );
     });
 
     it("should emit AllocationUpdated event", async function () {
       const { treasury, admin } = await loadFixture(deployTreasuryFixture);
 
       await expect(
-        treasury.connect(admin).setBucketConfig(0, ethers.parseEther("2000"), ethers.parseEther("20"))
+        treasury
+          .connect(admin)
+          .setBucketConfig(
+            0,
+            ethers.parseEther("2000"),
+            ethers.parseEther("20"),
+          ),
       ).to.emit(treasury, "AllocationUpdated");
     });
   });
@@ -48,7 +67,7 @@ describe("Treasury Allocation", function () {
       await treasury.connect(admin).pause();
 
       await expect(
-        treasury.deposit(0, { value: ethers.parseEther("10") })
+        treasury.deposit(0, { value: ethers.parseEther("10") }),
       ).to.be.revertedWithCustomError(treasury, "EnforcedPause");
     });
 
@@ -58,9 +77,8 @@ describe("Treasury Allocation", function () {
       await treasury.connect(admin).pause();
       await treasury.connect(admin).unpause();
 
-      await expect(
-        treasury.deposit(0, { value: ethers.parseEther("10") })
-      ).to.not.be.reverted;
+      await expect(treasury.deposit(0, { value: ethers.parseEther("10") })).to
+        .not.be.reverted;
     });
   });
 });

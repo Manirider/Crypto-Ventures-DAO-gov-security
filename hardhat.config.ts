@@ -2,7 +2,9 @@ import { HardhatUserConfig } from "hardhat/config";
 import "@nomicfoundation/hardhat-toolbox";
 import "dotenv/config";
 
-const DEPLOYER_PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY || "0x0000000000000000000000000000000000000000000000000000000000000001";
+const DEPLOYER_PRIVATE_KEY =
+  process.env.DEPLOYER_PRIVATE_KEY ||
+  "0x0000000000000000000000000000000000000000000000000000000000000001";
 const RPC_URL = process.env.RPC_URL || "http://127.0.0.1:8545";
 const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY || "";
 

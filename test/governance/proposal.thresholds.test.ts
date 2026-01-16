@@ -4,13 +4,19 @@ import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 
 describe("Proposal Thresholds", function () {
   async function deployGovernanceFixture() {
-    const [admin, proposer, voter1, voter2, voter3, voter4, recipient] = await ethers.getSigners();
+    const [admin, proposer, voter1, voter2, voter3, voter4, recipient] =
+      await ethers.getSigners();
 
-    const GovernanceConfig = await ethers.getContractFactory("GovernanceConfig");
+    const GovernanceConfig =
+      await ethers.getContractFactory("GovernanceConfig");
     const config = await GovernanceConfig.deploy(admin.address);
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(admin.address, admin.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      admin.address,
+      admin.address,
+    );
 
     const TreasuryVault = await ethers.getContractFactory("TreasuryVault");
     const treasury = await TreasuryVault.deploy(admin.address);
@@ -20,36 +26,61 @@ describe("Proposal Thresholds", function () {
       admin.address,
       await config.getAddress(),
       await timelock.getAddress(),
-      await treasury.getAddress()
+      await treasury.getAddress(),
     );
 
-    const GOVERNANCE_ROLE = ethers.keccak256(ethers.toUtf8Bytes("GOVERNANCE_ROLE"));
+    const GOVERNANCE_ROLE = ethers.keccak256(
+      ethers.toUtf8Bytes("GOVERNANCE_ROLE"),
+    );
     await timelock.grantRole(GOVERNANCE_ROLE, await governance.getAddress());
     await treasury.grantRole(GOVERNANCE_ROLE, await governance.getAddress());
 
-    await governance.connect(proposer).deposit({ value: ethers.parseEther("10") });
-    await governance.connect(voter1).deposit({ value: ethers.parseEther("100") });
-    await governance.connect(voter2).deposit({ value: ethers.parseEther("100") });
-    await governance.connect(voter3).deposit({ value: ethers.parseEther("100") });
-    await governance.connect(voter4).deposit({ value: ethers.parseEther("100") });
+    await governance
+      .connect(proposer)
+      .deposit({ value: ethers.parseEther("10") });
+    await governance
+      .connect(voter1)
+      .deposit({ value: ethers.parseEther("100") });
+    await governance
+      .connect(voter2)
+      .deposit({ value: ethers.parseEther("100") });
+    await governance
+      .connect(voter3)
+      .deposit({ value: ethers.parseEther("100") });
+    await governance
+      .connect(voter4)
+      .deposit({ value: ethers.parseEther("100") });
 
-    return { governance, config, admin, proposer, voter1, voter2, voter3, voter4, recipient };
+    return {
+      governance,
+      config,
+      admin,
+      proposer,
+      voter1,
+      voter2,
+      voter3,
+      voter4,
+      recipient,
+    };
   }
 
   describe("Quorum Requirements", function () {
     it("HIGH_CONVICTION requires 50% quorum", async function () {
-      const { governance, config, proposer, voter1, recipient } = await loadFixture(deployGovernanceFixture);
+      const { governance, config, proposer, voter1, recipient } =
+        await loadFixture(deployGovernanceFixture);
 
       const cfg = await config.getConfig(0);
       expect(cfg.quorumBps).to.equal(5000);
 
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        0,
-        "High conviction proposal",
-        259200
-      );
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          0,
+          "High conviction proposal",
+          259200,
+        );
 
       await governance.connect(voter1).castVote(1, 1);
       await time.increase(259201);
@@ -125,14 +156,9 @@ describe("Proposal Thresholds", function () {
     it("should allow admin to update config", async function () {
       const { config, admin } = await loadFixture(deployGovernanceFixture);
 
-      await config.connect(admin).setProposalConfig(
-        2,
-        1000,
-        5500,
-        43200,
-        43200,
-        172800
-      );
+      await config
+        .connect(admin)
+        .setProposalConfig(2, 1000, 5500, 43200, 43200, 172800);
 
       const cfg = await config.getConfig(2);
       expect(cfg.quorumBps).to.equal(1000);
@@ -143,14 +169,9 @@ describe("Proposal Thresholds", function () {
       const { config, admin } = await loadFixture(deployGovernanceFixture);
 
       await expect(
-        config.connect(admin).setProposalConfig(
-          2,
-          15000,
-          5100,
-          86400,
-          86400,
-          259200
-        )
+        config
+          .connect(admin)
+          .setProposalConfig(2, 15000, 5100, 86400, 86400, 259200),
       ).to.be.revertedWithCustomError(config, "InvalidConfiguration");
     });
   });

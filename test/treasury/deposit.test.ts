@@ -16,7 +16,9 @@ describe("Treasury Deposit", function () {
     it("should accept deposits to HIGH_CONVICTION bucket", async function () {
       const { treasury, depositor } = await loadFixture(deployTreasuryFixture);
 
-      await treasury.connect(depositor).deposit(0, { value: ethers.parseEther("10") });
+      await treasury
+        .connect(depositor)
+        .deposit(0, { value: ethers.parseEther("10") });
 
       expect(await treasury.getBalance(0)).to.equal(ethers.parseEther("10"));
     });
@@ -24,7 +26,9 @@ describe("Treasury Deposit", function () {
     it("should accept deposits to EXPERIMENTAL bucket", async function () {
       const { treasury, depositor } = await loadFixture(deployTreasuryFixture);
 
-      await treasury.connect(depositor).deposit(1, { value: ethers.parseEther("5") });
+      await treasury
+        .connect(depositor)
+        .deposit(1, { value: ethers.parseEther("5") });
 
       expect(await treasury.getBalance(1)).to.equal(ethers.parseEther("5"));
     });
@@ -32,7 +36,9 @@ describe("Treasury Deposit", function () {
     it("should accept deposits to OPERATIONAL bucket", async function () {
       const { treasury, depositor } = await loadFixture(deployTreasuryFixture);
 
-      await treasury.connect(depositor).deposit(2, { value: ethers.parseEther("2") });
+      await treasury
+        .connect(depositor)
+        .deposit(2, { value: ethers.parseEther("2") });
 
       expect(await treasury.getBalance(2)).to.equal(ethers.parseEther("2"));
     });
@@ -40,15 +46,18 @@ describe("Treasury Deposit", function () {
     it("should emit FundsDeposited event", async function () {
       const { treasury, depositor } = await loadFixture(deployTreasuryFixture);
 
-      await expect(treasury.connect(depositor).deposit(0, { value: ethers.parseEther("10") }))
-        .to.emit(treasury, "FundsDeposited");
+      await expect(
+        treasury
+          .connect(depositor)
+          .deposit(0, { value: ethers.parseEther("10") }),
+      ).to.emit(treasury, "FundsDeposited");
     });
 
     it("should revert on zero deposit", async function () {
       const { treasury, depositor } = await loadFixture(deployTreasuryFixture);
 
       await expect(
-        treasury.connect(depositor).deposit(0, { value: 0 })
+        treasury.connect(depositor).deposit(0, { value: 0 }),
       ).to.be.revertedWithCustomError(treasury, "ZeroAmount");
     });
   });
@@ -58,7 +67,9 @@ describe("Treasury Deposit", function () {
       const { treasury, depositor } = await loadFixture(deployTreasuryFixture);
 
       await expect(
-        treasury.connect(depositor).deposit(0, { value: ethers.parseEther("1001") })
+        treasury
+          .connect(depositor)
+          .deposit(0, { value: ethers.parseEther("1001") }),
       ).to.be.revertedWithCustomError(treasury, "ExceedsBucketLimit");
     });
   });
@@ -69,7 +80,7 @@ describe("Treasury Deposit", function () {
 
       await depositor.sendTransaction({
         to: await treasury.getAddress(),
-        value: ethers.parseEther("1")
+        value: ethers.parseEther("1"),
       });
 
       expect(await treasury.getBalance(2)).to.equal(ethers.parseEther("1"));

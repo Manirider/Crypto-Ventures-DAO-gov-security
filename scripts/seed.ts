@@ -1,7 +1,8 @@
 import { ethers } from "hardhat";
 
 async function main() {
-  const [deployer, member1, member2, member3, member4, member5] = await ethers.getSigners();
+  const [deployer, member1, member2, member3, member4, member5] =
+    await ethers.getSigners();
 
   console.log("=".repeat(60));
   console.log("CryptoVentures DAO - Seeding Test Data");
@@ -11,14 +12,21 @@ async function main() {
   const treasuryAddress = process.env.TREASURY_ADDRESS;
 
   if (!governanceAddress || !treasuryAddress) {
-    console.log("\nNo contract addresses provided. Using fresh deployment...\n");
+    console.log(
+      "\nNo contract addresses provided. Using fresh deployment...\n",
+    );
 
-    const GovernanceConfig = await ethers.getContractFactory("GovernanceConfig");
+    const GovernanceConfig =
+      await ethers.getContractFactory("GovernanceConfig");
     const config = await GovernanceConfig.deploy(deployer.address);
     await config.waitForDeployment();
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(deployer.address, deployer.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      deployer.address,
+      deployer.address,
+    );
     await timelock.waitForDeployment();
 
     const TreasuryVault = await ethers.getContractFactory("TreasuryVault");
@@ -30,11 +38,13 @@ async function main() {
       deployer.address,
       await config.getAddress(),
       await timelock.getAddress(),
-      await treasury.getAddress()
+      await treasury.getAddress(),
     );
     await governance.waitForDeployment();
 
-    const GOVERNANCE_ROLE = ethers.keccak256(ethers.toUtf8Bytes("GOVERNANCE_ROLE"));
+    const GOVERNANCE_ROLE = ethers.keccak256(
+      ethers.toUtf8Bytes("GOVERNANCE_ROLE"),
+    );
     const EXECUTOR_ROLE = ethers.keccak256(ethers.toUtf8Bytes("EXECUTOR_ROLE"));
 
     await timelock.grantRole(GOVERNANCE_ROLE, await governance.getAddress());
@@ -44,21 +54,36 @@ async function main() {
     console.log(`GovernanceCore: ${await governance.getAddress()}`);
     console.log(`TreasuryVault: ${await treasury.getAddress()}`);
 
-    await seedData(governance, treasury, deployer, [member1, member2, member3, member4, member5]);
+    await seedData(governance, treasury, deployer, [
+      member1,
+      member2,
+      member3,
+      member4,
+      member5,
+    ]);
     return;
   }
 
-  const governance = await ethers.getContractAt("GovernanceCore", governanceAddress);
+  const governance = await ethers.getContractAt(
+    "GovernanceCore",
+    governanceAddress,
+  );
   const treasury = await ethers.getContractAt("TreasuryVault", treasuryAddress);
 
-  await seedData(governance, treasury, deployer, [member1, member2, member3, member4, member5]);
+  await seedData(governance, treasury, deployer, [
+    member1,
+    member2,
+    member3,
+    member4,
+    member5,
+  ]);
 }
 
 async function seedData(
   governance: any,
   treasury: any,
   deployer: any,
-  members: any[]
+  members: any[],
 ) {
   console.log("\n[1/5] Depositing stakes from members...");
 
@@ -73,7 +98,9 @@ async function seedData(
   for (const { member, amount } of stakes) {
     if (!member) continue;
     await governance.connect(member).deposit({ value: amount });
-    console.log(`  - ${member.address.slice(0, 10)}... staked ${ethers.formatEther(amount)} ETH`);
+    console.log(
+      `  - ${member.address.slice(0, 10)}... staked ${ethers.formatEther(amount)} ETH`,
+    );
   }
 
   console.log("\n[2/5] Funding treasury buckets...");
@@ -98,7 +125,7 @@ async function seedData(
     ethers.parseEther("10"),
     0,
     "High-conviction investment in Protocol X - Strategic partnership opportunity",
-    THREE_DAYS
+    THREE_DAYS,
   );
   console.log("  - Proposal #1: HIGH_CONVICTION (10 ETH)");
 
@@ -107,7 +134,7 @@ async function seedData(
     ethers.parseEther("5"),
     1,
     "Experimental allocation to DeFi yield strategy",
-    TWO_DAYS
+    TWO_DAYS,
   );
   console.log("  - Proposal #2: EXPERIMENTAL (5 ETH)");
 
@@ -116,7 +143,7 @@ async function seedData(
     ethers.parseEther("1"),
     2,
     "Operational expense for infrastructure upgrade",
-    ONE_DAY
+    ONE_DAY,
   );
   console.log("  - Proposal #3: OPERATIONAL (1 ETH)");
 
@@ -155,9 +182,15 @@ async function seedData(
   console.log(`\nDAO State:`);
   console.log(`  Total Staked: ${ethers.formatEther(totalStaked)} ETH`);
   console.log(`  Total Proposals: ${proposalCount}`);
-  console.log(`  Treasury HIGH_CONVICTION: ${ethers.formatEther(await treasury.getBalance(0))} ETH`);
-  console.log(`  Treasury EXPERIMENTAL: ${ethers.formatEther(await treasury.getBalance(1))} ETH`);
-  console.log(`  Treasury OPERATIONAL: ${ethers.formatEther(await treasury.getBalance(2))} ETH`);
+  console.log(
+    `  Treasury HIGH_CONVICTION: ${ethers.formatEther(await treasury.getBalance(0))} ETH`,
+  );
+  console.log(
+    `  Treasury EXPERIMENTAL: ${ethers.formatEther(await treasury.getBalance(1))} ETH`,
+  );
+  console.log(
+    `  Treasury OPERATIONAL: ${ethers.formatEther(await treasury.getBalance(2))} ETH`,
+  );
   console.log("\n" + "=".repeat(60));
 }
 

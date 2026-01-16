@@ -6,15 +6,21 @@ describe("Timelock Cancel", function () {
   async function deployTimelockFixture() {
     const [admin, governance] = await ethers.getSigners();
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(admin.address, governance.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      admin.address,
+      governance.address,
+    );
 
     return { timelock, admin, governance };
   }
 
   describe("Cancel Operation", function () {
     it("should allow guardian to cancel queued operation", async function () {
-      const { timelock, admin, governance } = await loadFixture(deployTimelockFixture);
+      const { timelock, admin, governance } = await loadFixture(
+        deployTimelockFixture,
+      );
 
       await timelock.connect(governance).queue(1, 86400);
       expect(await timelock.isQueued(1)).to.be.true;
@@ -25,42 +31,50 @@ describe("Timelock Cancel", function () {
     });
 
     it("should emit OperationCancelled event", async function () {
-      const { timelock, admin, governance } = await loadFixture(deployTimelockFixture);
+      const { timelock, admin, governance } = await loadFixture(
+        deployTimelockFixture,
+      );
 
       await timelock.connect(governance).queue(1, 86400);
 
-      await expect(timelock.connect(admin).cancel(1))
-        .to.emit(timelock, "OperationCancelled");
+      await expect(timelock.connect(admin).cancel(1)).to.emit(
+        timelock,
+        "OperationCancelled",
+      );
     });
 
     it("should revert if not queued", async function () {
       const { timelock, admin } = await loadFixture(deployTimelockFixture);
 
       await expect(
-        timelock.connect(admin).cancel(999)
+        timelock.connect(admin).cancel(999),
       ).to.be.revertedWithCustomError(timelock, "TimelockNotQueued");
     });
 
     it("should revert if already executed", async function () {
-      const { timelock, admin, governance } = await loadFixture(deployTimelockFixture);
+      const { timelock, admin, governance } = await loadFixture(
+        deployTimelockFixture,
+      );
 
       await timelock.connect(governance).queue(1, 86400);
       await time.increase(86401);
       await timelock.connect(governance).execute(1);
 
       await expect(
-        timelock.connect(admin).cancel(1)
+        timelock.connect(admin).cancel(1),
       ).to.be.revertedWithCustomError(timelock, "ProposalAlreadyExecuted");
     });
 
     it("should revert if already cancelled", async function () {
-      const { timelock, admin, governance } = await loadFixture(deployTimelockFixture);
+      const { timelock, admin, governance } = await loadFixture(
+        deployTimelockFixture,
+      );
 
       await timelock.connect(governance).queue(1, 86400);
       await timelock.connect(admin).cancel(1);
 
       await expect(
-        timelock.connect(admin).cancel(1)
+        timelock.connect(admin).cancel(1),
       ).to.be.revertedWithCustomError(timelock, "ProposalAlreadyCancelled");
     });
 
@@ -70,9 +84,7 @@ describe("Timelock Cancel", function () {
 
       await timelock.connect(governance).queue(1, 86400);
 
-      await expect(
-        timelock.connect(unauthorized).cancel(1)
-      ).to.be.reverted;
+      await expect(timelock.connect(unauthorized).cancel(1)).to.be.reverted;
     });
   });
 });

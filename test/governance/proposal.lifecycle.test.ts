@@ -5,18 +5,24 @@ import {
   GovernanceCore,
   GovernanceConfig,
   TimelockController,
-  TreasuryVault
+  TreasuryVault,
 } from "../typechain-types";
 
 describe("Proposal Lifecycle", function () {
   async function deployGovernanceFixture() {
-    const [admin, proposer, executor, voter1, voter2, voter3, recipient] = await ethers.getSigners();
+    const [admin, proposer, executor, voter1, voter2, voter3, recipient] =
+      await ethers.getSigners();
 
-    const GovernanceConfig = await ethers.getContractFactory("GovernanceConfig");
+    const GovernanceConfig =
+      await ethers.getContractFactory("GovernanceConfig");
     const config = await GovernanceConfig.deploy(admin.address);
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(admin.address, admin.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      admin.address,
+      admin.address,
+    );
 
     const TreasuryVault = await ethers.getContractFactory("TreasuryVault");
     const treasury = await TreasuryVault.deploy(admin.address);
@@ -26,10 +32,12 @@ describe("Proposal Lifecycle", function () {
       admin.address,
       await config.getAddress(),
       await timelock.getAddress(),
-      await treasury.getAddress()
+      await treasury.getAddress(),
     );
 
-    const GOVERNANCE_ROLE = ethers.keccak256(ethers.toUtf8Bytes("GOVERNANCE_ROLE"));
+    const GOVERNANCE_ROLE = ethers.keccak256(
+      ethers.toUtf8Bytes("GOVERNANCE_ROLE"),
+    );
     const EXECUTOR_ROLE = ethers.keccak256(ethers.toUtf8Bytes("EXECUTOR_ROLE"));
     const GUARDIAN_ROLE = ethers.keccak256(ethers.toUtf8Bytes("GUARDIAN_ROLE"));
 
@@ -40,27 +48,51 @@ describe("Proposal Lifecycle", function () {
     await governance.grantRole(EXECUTOR_ROLE, executor.address);
     await governance.grantRole(GUARDIAN_ROLE, admin.address);
 
-    await governance.connect(proposer).deposit({ value: ethers.parseEther("10") });
-    await governance.connect(voter1).deposit({ value: ethers.parseEther("50") });
-    await governance.connect(voter2).deposit({ value: ethers.parseEther("25") });
-    await governance.connect(voter3).deposit({ value: ethers.parseEther("10") });
+    await governance
+      .connect(proposer)
+      .deposit({ value: ethers.parseEther("10") });
+    await governance
+      .connect(voter1)
+      .deposit({ value: ethers.parseEther("50") });
+    await governance
+      .connect(voter2)
+      .deposit({ value: ethers.parseEther("25") });
+    await governance
+      .connect(voter3)
+      .deposit({ value: ethers.parseEther("10") });
 
     await treasury.deposit(2, { value: ethers.parseEther("100") });
 
-    return { governance, config, timelock, treasury, admin, proposer, executor, voter1, voter2, voter3, recipient };
+    return {
+      governance,
+      config,
+      timelock,
+      treasury,
+      admin,
+      proposer,
+      executor,
+      voter1,
+      voter2,
+      voter3,
+      recipient,
+    };
   }
 
   describe("Proposal Creation", function () {
     it("should create a proposal with valid parameters", async function () {
-      const { governance, proposer, recipient } = await loadFixture(deployGovernanceFixture);
-
-      const tx = await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        2,
-        "Test operational proposal",
-        86400
+      const { governance, proposer, recipient } = await loadFixture(
+        deployGovernanceFixture,
       );
+
+      const tx = await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          2,
+          "Test operational proposal",
+          86400,
+        );
 
       const receipt = await tx.wait();
       expect(await governance.proposalCount()).to.equal(1);
@@ -72,47 +104,65 @@ describe("Proposal Lifecycle", function () {
     });
 
     it("should revert if proposer has insufficient stake", async function () {
-      const { governance, recipient } = await loadFixture(deployGovernanceFixture);
+      const { governance, recipient } = await loadFixture(
+        deployGovernanceFixture,
+      );
       const [, , , , , , , noStake] = await ethers.getSigners();
 
       await expect(
-        governance.connect(noStake).createProposal(
-          recipient.address,
-          ethers.parseEther("1"),
-          2,
-          "Test proposal",
-          86400
-        )
+        governance
+          .connect(noStake)
+          .createProposal(
+            recipient.address,
+            ethers.parseEther("1"),
+            2,
+            "Test proposal",
+            86400,
+          ),
       ).to.be.revertedWithCustomError(governance, "BelowMinimumStake");
     });
 
     it("should revert if voting duration is invalid", async function () {
-      const { governance, proposer, recipient } = await loadFixture(deployGovernanceFixture);
+      const { governance, proposer, recipient } = await loadFixture(
+        deployGovernanceFixture,
+      );
 
       await expect(
-        governance.connect(proposer).createProposal(
-          recipient.address,
-          ethers.parseEther("1"),
-          2,
-          "Test proposal",
-          100
-        )
+        governance
+          .connect(proposer)
+          .createProposal(
+            recipient.address,
+            ethers.parseEther("1"),
+            2,
+            "Test proposal",
+            100,
+          ),
       ).to.be.revertedWithCustomError(governance, "InvalidDuration");
     });
   });
 
   describe("Full Lifecycle", function () {
     it("should complete full lifecycle: Create -> Vote -> Queue -> Execute", async function () {
-      const { governance, treasury, timelock, proposer, executor, voter1, voter2, recipient } =
-        await loadFixture(deployGovernanceFixture);
+      const {
+        governance,
+        treasury,
+        timelock,
+        proposer,
+        executor,
+        voter1,
+        voter2,
+        recipient,
+      } = await loadFixture(deployGovernanceFixture);
 
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        2,
-        "Operational expense",
-        86400
-      );
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          2,
+          "Operational expense",
+          86400,
+        );
 
       await governance.connect(voter1).castVote(1, 1);
       await governance.connect(voter2).castVote(1, 1);
@@ -127,12 +177,18 @@ describe("Proposal Lifecycle", function () {
       const timelockDelay = await timelock.getExecuteTime(1);
       await time.increaseTo(timelockDelay);
 
-      const recipientBalanceBefore = await ethers.provider.getBalance(recipient.address);
+      const recipientBalanceBefore = await ethers.provider.getBalance(
+        recipient.address,
+      );
 
       await governance.connect(executor).executeProposal(1);
 
-      const recipientBalanceAfter = await ethers.provider.getBalance(recipient.address);
-      expect(recipientBalanceAfter - recipientBalanceBefore).to.equal(ethers.parseEther("1"));
+      const recipientBalanceAfter = await ethers.provider.getBalance(
+        recipient.address,
+      );
+      expect(recipientBalanceAfter - recipientBalanceBefore).to.equal(
+        ethers.parseEther("1"),
+      );
 
       proposal = await governance.getProposal(1);
       expect(proposal.state).to.equal(4);
@@ -140,18 +196,24 @@ describe("Proposal Lifecycle", function () {
     });
 
     it("should defeat proposal if quorum not met", async function () {
-      const { governance, proposer, recipient } = await loadFixture(deployGovernanceFixture);
+      const { governance, proposer, recipient } = await loadFixture(
+        deployGovernanceFixture,
+      );
       const [, , , , , , , smallVoter] = await ethers.getSigners();
 
-      await governance.connect(smallVoter).deposit({ value: ethers.parseEther("0.1") });
+      await governance
+        .connect(smallVoter)
+        .deposit({ value: ethers.parseEther("0.1") });
 
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        0,
-        "High conviction proposal",
-        259200
-      );
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          0,
+          "High conviction proposal",
+          259200,
+        );
 
       await governance.connect(smallVoter).castVote(1, 1);
 
@@ -167,13 +229,15 @@ describe("Proposal Lifecycle", function () {
       const { governance, proposer, voter1, voter2, voter3, recipient } =
         await loadFixture(deployGovernanceFixture);
 
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        2,
-        "Operational proposal",
-        86400
-      );
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          2,
+          "Operational proposal",
+          86400,
+        );
 
       await governance.connect(voter1).castVote(1, 0);
       await governance.connect(voter2).castVote(1, 0);
@@ -190,15 +254,19 @@ describe("Proposal Lifecycle", function () {
 
   describe("Proposal Cancellation", function () {
     it("should allow guardian to cancel active proposal", async function () {
-      const { governance, admin, proposer, recipient } = await loadFixture(deployGovernanceFixture);
-
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        2,
-        "Proposal to cancel",
-        86400
+      const { governance, admin, proposer, recipient } = await loadFixture(
+        deployGovernanceFixture,
       );
+
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          2,
+          "Proposal to cancel",
+          86400,
+        );
 
       await governance.connect(admin).cancelProposal(1);
 
@@ -208,15 +276,18 @@ describe("Proposal Lifecycle", function () {
     });
 
     it("should allow guardian to cancel queued proposal", async function () {
-      const { governance, admin, proposer, voter1, recipient } = await loadFixture(deployGovernanceFixture);
+      const { governance, admin, proposer, voter1, recipient } =
+        await loadFixture(deployGovernanceFixture);
 
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        2,
-        "Proposal to cancel",
-        86400
-      );
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          2,
+          "Proposal to cancel",
+          86400,
+        );
 
       await governance.connect(voter1).castVote(1, 1);
       await time.increase(86401);
@@ -229,19 +300,21 @@ describe("Proposal Lifecycle", function () {
     });
 
     it("should revert if non-guardian tries to cancel", async function () {
-      const { governance, proposer, voter1, recipient } = await loadFixture(deployGovernanceFixture);
-
-      await governance.connect(proposer).createProposal(
-        recipient.address,
-        ethers.parseEther("1"),
-        2,
-        "Proposal",
-        86400
+      const { governance, proposer, voter1, recipient } = await loadFixture(
+        deployGovernanceFixture,
       );
 
-      await expect(
-        governance.connect(voter1).cancelProposal(1)
-      ).to.be.reverted;
+      await governance
+        .connect(proposer)
+        .createProposal(
+          recipient.address,
+          ethers.parseEther("1"),
+          2,
+          "Proposal",
+          86400,
+        );
+
+      await expect(governance.connect(voter1).cancelProposal(1)).to.be.reverted;
     });
   });
 });

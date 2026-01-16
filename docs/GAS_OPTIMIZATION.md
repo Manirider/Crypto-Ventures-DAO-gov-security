@@ -7,30 +7,38 @@ This document analyzes gas costs and optimization techniques used in the CryptoV
 ## Optimization Techniques Applied
 
 ### 1. Custom Errors
+
 **Before:** `require(condition, "Error message");`
 **After:** `if (!condition) revert CustomError();`
 
 **Savings:** ~200 gas per revert + deployment cost reduction
 
 ### 2. Struct Packing
+
 Proposal struct optimized for storage slots:
+
 - Related uint256 values grouped
 - Boolean flags at end of struct
 - Enums use minimal bytes
 
 ### 3. View Functions for Queries
+
 All read-only operations are `view` or `pure`:
+
 - `getProposal()`
 - `getVotingPower()`
 - `getStake()`
 
 ### 4. Minimal Storage Writes
+
 - Vote records use single storage slot
 - State transitions are atomic
 - Snapshots read once at proposal creation
 
 ### 5. Short-Circuit Evaluation
+
 Checks ordered by likelihood and cost:
+
 ```solidity
 if (proposal.id == 0) revert ProposalNotFound(); // cheapest check first
 if (proposal.state != Active) revert ProposalNotActive();
@@ -38,7 +46,9 @@ if (block.timestamp > proposal.endTime) revert VotingEnded();
 ```
 
 ### 6. Library Usage
+
 Math operations in library avoid DELEGATECALL overhead:
+
 ```solidity
 using Math for uint256;
 return stake.sqrt();
@@ -46,15 +56,15 @@ return stake.sqrt();
 
 ## Estimated Gas Costs
 
-| Operation | Estimated Gas | Notes |
-|-----------|---------------|-------|
-| deposit() | ~50,000 | First deposit higher (slot creation) |
-| withdraw() | ~30,000 | Includes ETH transfer |
-| createProposal() | ~150,000 | Storage-intensive |
-| castVote() | ~70,000 | Vote recording |
-| delegate() | ~50,000 | Two storage writes |
-| queueProposal() | ~80,000 | Timelock queue |
-| executeProposal() | ~100,000 | Treasury transfer |
+| Operation         | Estimated Gas | Notes                                |
+| ----------------- | ------------- | ------------------------------------ |
+| deposit()         | ~50,000       | First deposit higher (slot creation) |
+| withdraw()        | ~30,000       | Includes ETH transfer                |
+| createProposal()  | ~150,000      | Storage-intensive                    |
+| castVote()        | ~70,000       | Vote recording                       |
+| delegate()        | ~50,000       | Two storage writes                   |
+| queueProposal()   | ~80,000       | Timelock queue                       |
+| executeProposal() | ~100,000      | Treasury transfer                    |
 
 ## Compiler Settings
 
@@ -71,15 +81,16 @@ settings: {
 
 ## Comparison: runs Parameter
 
-| runs Value | Deploy Cost | Call Cost | Use Case |
-|------------|-------------|-----------|----------|
-| 1 | Lowest | Highest | One-off scripts |
-| 200 | Medium | Medium | **Standard contracts** |
-| 10000 | Highest | Lowest | High-frequency DeFi |
+| runs Value | Deploy Cost | Call Cost | Use Case               |
+| ---------- | ----------- | --------- | ---------------------- |
+| 1          | Lowest      | Highest   | One-off scripts        |
+| 200        | Medium      | Medium    | **Standard contracts** |
+| 10000      | Highest     | Lowest    | High-frequency DeFi    |
 
 ## Storage Optimization Details
 
 ### Proposal Struct
+
 ```solidity
 struct Proposal {
     uint256 id;           // Slot 0
@@ -101,6 +112,7 @@ struct Proposal {
 ```
 
 ### VoteRecord Struct
+
 ```solidity
 struct VoteRecord {
     bool hasVoted;      // 1 byte

@@ -7,7 +7,9 @@ async function main() {
   console.log("CryptoVentures DAO Governance System - Deployment");
   console.log("=".repeat(60));
   console.log(`Deployer: ${deployer.address}`);
-  console.log(`Balance: ${ethers.formatEther(await ethers.provider.getBalance(deployer.address))} ETH`);
+  console.log(
+    `Balance: ${ethers.formatEther(await ethers.provider.getBalance(deployer.address))} ETH`,
+  );
   console.log("-".repeat(60));
 
   console.log("\n[1/4] Deploying GovernanceConfig...");
@@ -18,10 +20,11 @@ async function main() {
   console.log(`  GovernanceConfig: ${configAddress}`);
 
   console.log("\n[2/4] Deploying TimelockController...");
-  const TimelockController = await ethers.getContractFactory("TimelockController");
+  const TimelockController =
+    await ethers.getContractFactory("TimelockController");
   const timelock = await TimelockController.deploy(
     deployer.address,
-    deployer.address
+    deployer.address,
   );
   await timelock.waitForDeployment();
   const timelockAddress = await timelock.getAddress();
@@ -40,7 +43,7 @@ async function main() {
     deployer.address,
     configAddress,
     timelockAddress,
-    treasuryAddress
+    treasuryAddress,
   );
   await governance.waitForDeployment();
   const governanceAddress = await governance.getAddress();
@@ -48,16 +51,22 @@ async function main() {
 
   console.log("\n[5/5] Configuring roles and permissions...");
 
-  const GOVERNANCE_ROLE = ethers.keccak256(ethers.toUtf8Bytes("GOVERNANCE_ROLE"));
+  const GOVERNANCE_ROLE = ethers.keccak256(
+    ethers.toUtf8Bytes("GOVERNANCE_ROLE"),
+  );
   const EXECUTOR_ROLE = ethers.keccak256(ethers.toUtf8Bytes("EXECUTOR_ROLE"));
   const PROPOSER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("PROPOSER_ROLE"));
 
   await timelock.grantRole(GOVERNANCE_ROLE, governanceAddress);
-  console.log("  - Granted GOVERNANCE_ROLE to GovernanceCore on TimelockController");
+  console.log(
+    "  - Granted GOVERNANCE_ROLE to GovernanceCore on TimelockController",
+  );
 
   const GUARDIAN_ROLE = ethers.keccak256(ethers.toUtf8Bytes("GUARDIAN_ROLE"));
   await timelock.grantRole(GUARDIAN_ROLE, governanceAddress);
-  console.log("  - Granted GUARDIAN_ROLE to GovernanceCore on TimelockController");
+  console.log(
+    "  - Granted GUARDIAN_ROLE to GovernanceCore on TimelockController",
+  );
 
   await treasury.grantRole(GOVERNANCE_ROLE, governanceAddress);
   console.log("  - Granted GOVERNANCE_ROLE to GovernanceCore on TreasuryVault");

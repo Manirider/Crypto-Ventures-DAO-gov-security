@@ -6,11 +6,16 @@ describe("Voting Power", function () {
   async function deployGovernanceFixture() {
     const [admin, whale, medium, small] = await ethers.getSigners();
 
-    const GovernanceConfig = await ethers.getContractFactory("GovernanceConfig");
+    const GovernanceConfig =
+      await ethers.getContractFactory("GovernanceConfig");
     const config = await GovernanceConfig.deploy(admin.address);
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(admin.address, admin.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      admin.address,
+      admin.address,
+    );
 
     const TreasuryVault = await ethers.getContractFactory("TreasuryVault");
     const treasury = await TreasuryVault.deploy(admin.address);
@@ -20,7 +25,7 @@ describe("Voting Power", function () {
       admin.address,
       await config.getAddress(),
       await timelock.getAddress(),
-      await treasury.getAddress()
+      await treasury.getAddress(),
     );
 
     return { governance, admin, whale, medium, small };
@@ -28,11 +33,19 @@ describe("Voting Power", function () {
 
   describe("Square Root Calculation", function () {
     it("should calculate voting power as sqrt of stake", async function () {
-      const { governance, whale, medium, small } = await loadFixture(deployGovernanceFixture);
+      const { governance, whale, medium, small } = await loadFixture(
+        deployGovernanceFixture,
+      );
 
-      await governance.connect(whale).deposit({ value: ethers.parseEther("100") });
-      await governance.connect(medium).deposit({ value: ethers.parseEther("25") });
-      await governance.connect(small).deposit({ value: ethers.parseEther("1") });
+      await governance
+        .connect(whale)
+        .deposit({ value: ethers.parseEther("100") });
+      await governance
+        .connect(medium)
+        .deposit({ value: ethers.parseEther("25") });
+      await governance
+        .connect(small)
+        .deposit({ value: ethers.parseEther("1") });
 
       const whalePower = await governance.getVotingPower(whale.address);
       const mediumPower = await governance.getVotingPower(medium.address);
@@ -59,10 +72,16 @@ describe("Voting Power", function () {
 
   describe("Whale Protection", function () {
     it("should enforce maximum voting power cap", async function () {
-      const { governance, whale, small } = await loadFixture(deployGovernanceFixture);
+      const { governance, whale, small } = await loadFixture(
+        deployGovernanceFixture,
+      );
 
-      await governance.connect(whale).deposit({ value: ethers.parseEther("1000") });
-      await governance.connect(small).deposit({ value: ethers.parseEther("1") });
+      await governance
+        .connect(whale)
+        .deposit({ value: ethers.parseEther("1000") });
+      await governance
+        .connect(small)
+        .deposit({ value: ethers.parseEther("1") });
 
       const whalePower = await governance.getVotingPower(whale.address);
       const totalStaked = await governance.getTotalStaked();
@@ -76,10 +95,14 @@ describe("Voting Power", function () {
     it("should increase voting power with deposits", async function () {
       const { governance, medium } = await loadFixture(deployGovernanceFixture);
 
-      await governance.connect(medium).deposit({ value: ethers.parseEther("10") });
+      await governance
+        .connect(medium)
+        .deposit({ value: ethers.parseEther("10") });
       const powerBefore = await governance.getVotingPower(medium.address);
 
-      await governance.connect(medium).deposit({ value: ethers.parseEther("10") });
+      await governance
+        .connect(medium)
+        .deposit({ value: ethers.parseEther("10") });
       const powerAfter = await governance.getVotingPower(medium.address);
 
       expect(powerAfter).to.be.gt(powerBefore);
@@ -88,7 +111,9 @@ describe("Voting Power", function () {
     it("should decrease voting power with withdrawals", async function () {
       const { governance, medium } = await loadFixture(deployGovernanceFixture);
 
-      await governance.connect(medium).deposit({ value: ethers.parseEther("20") });
+      await governance
+        .connect(medium)
+        .deposit({ value: ethers.parseEther("20") });
       const powerBefore = await governance.getVotingPower(medium.address);
 
       await governance.connect(medium).withdraw(ethers.parseEther("10"));
@@ -100,11 +125,17 @@ describe("Voting Power", function () {
     it("should track stake correctly", async function () {
       const { governance, medium } = await loadFixture(deployGovernanceFixture);
 
-      await governance.connect(medium).deposit({ value: ethers.parseEther("50") });
-      expect(await governance.getStake(medium.address)).to.equal(ethers.parseEther("50"));
+      await governance
+        .connect(medium)
+        .deposit({ value: ethers.parseEther("50") });
+      expect(await governance.getStake(medium.address)).to.equal(
+        ethers.parseEther("50"),
+      );
 
       await governance.connect(medium).withdraw(ethers.parseEther("20"));
-      expect(await governance.getStake(medium.address)).to.equal(ethers.parseEther("30"));
+      expect(await governance.getStake(medium.address)).to.equal(
+        ethers.parseEther("30"),
+      );
     });
   });
 });

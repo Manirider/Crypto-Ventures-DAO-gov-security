@@ -6,8 +6,12 @@ describe("Timelock Queue", function () {
   async function deployTimelockFixture() {
     const [admin, governance] = await ethers.getSigners();
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(admin.address, governance.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      admin.address,
+      governance.address,
+    );
 
     return { timelock, admin, governance };
   }
@@ -28,15 +32,17 @@ describe("Timelock Queue", function () {
     it("should emit OperationQueued event", async function () {
       const { timelock, governance } = await loadFixture(deployTimelockFixture);
 
-      await expect(timelock.connect(governance).queue(1, 86400))
-        .to.emit(timelock, "OperationQueued");
+      await expect(timelock.connect(governance).queue(1, 86400)).to.emit(
+        timelock,
+        "OperationQueued",
+      );
     });
 
     it("should revert if delay too short", async function () {
       const { timelock, governance } = await loadFixture(deployTimelockFixture);
 
       await expect(
-        timelock.connect(governance).queue(1, 100)
+        timelock.connect(governance).queue(1, 100),
       ).to.be.revertedWithCustomError(timelock, "InvalidDuration");
     });
 
@@ -44,7 +50,7 @@ describe("Timelock Queue", function () {
       const { timelock, governance } = await loadFixture(deployTimelockFixture);
 
       await expect(
-        timelock.connect(governance).queue(1, 40 * 86400)
+        timelock.connect(governance).queue(1, 40 * 86400),
       ).to.be.revertedWithCustomError(timelock, "InvalidDuration");
     });
 
@@ -54,7 +60,7 @@ describe("Timelock Queue", function () {
       await timelock.connect(governance).queue(1, 86400);
 
       await expect(
-        timelock.connect(governance).queue(1, 86400)
+        timelock.connect(governance).queue(1, 86400),
       ).to.be.revertedWithCustomError(timelock, "TimelockAlreadyQueued");
     });
 
@@ -62,9 +68,8 @@ describe("Timelock Queue", function () {
       const { timelock } = await loadFixture(deployTimelockFixture);
       const [, , unauthorized] = await ethers.getSigners();
 
-      await expect(
-        timelock.connect(unauthorized).queue(1, 86400)
-      ).to.be.reverted;
+      await expect(timelock.connect(unauthorized).queue(1, 86400)).to.be
+        .reverted;
     });
   });
 

@@ -6,8 +6,12 @@ describe("Timelock Execute", function () {
   async function deployTimelockFixture() {
     const [admin, governance] = await ethers.getSigners();
 
-    const TimelockController = await ethers.getContractFactory("TimelockController");
-    const timelock = await TimelockController.deploy(admin.address, governance.address);
+    const TimelockController =
+      await ethers.getContractFactory("TimelockController");
+    const timelock = await TimelockController.deploy(
+      admin.address,
+      governance.address,
+    );
 
     return { timelock, admin, governance };
   }
@@ -28,8 +32,10 @@ describe("Timelock Execute", function () {
       await timelock.connect(governance).queue(1, 86400);
       await time.increase(86401);
 
-      await expect(timelock.connect(governance).execute(1))
-        .to.emit(timelock, "OperationExecuted");
+      await expect(timelock.connect(governance).execute(1)).to.emit(
+        timelock,
+        "OperationExecuted",
+      );
     });
 
     it("should revert if delay not expired", async function () {
@@ -38,7 +44,7 @@ describe("Timelock Execute", function () {
       await timelock.connect(governance).queue(1, 86400);
 
       await expect(
-        timelock.connect(governance).execute(1)
+        timelock.connect(governance).execute(1),
       ).to.be.revertedWithCustomError(timelock, "TimelockNotReady");
     });
 
@@ -46,7 +52,7 @@ describe("Timelock Execute", function () {
       const { timelock, governance } = await loadFixture(deployTimelockFixture);
 
       await expect(
-        timelock.connect(governance).execute(999)
+        timelock.connect(governance).execute(999),
       ).to.be.revertedWithCustomError(timelock, "TimelockNotQueued");
     });
 
@@ -58,19 +64,21 @@ describe("Timelock Execute", function () {
       await timelock.connect(governance).execute(1);
 
       await expect(
-        timelock.connect(governance).execute(1)
+        timelock.connect(governance).execute(1),
       ).to.be.revertedWithCustomError(timelock, "ProposalAlreadyExecuted");
     });
 
     it("should revert if cancelled", async function () {
-      const { timelock, admin, governance } = await loadFixture(deployTimelockFixture);
+      const { timelock, admin, governance } = await loadFixture(
+        deployTimelockFixture,
+      );
 
       await timelock.connect(governance).queue(1, 86400);
       await timelock.connect(admin).cancel(1);
       await time.increase(86401);
 
       await expect(
-        timelock.connect(governance).execute(1)
+        timelock.connect(governance).execute(1),
       ).to.be.revertedWithCustomError(timelock, "ProposalAlreadyCancelled");
     });
   });
@@ -92,7 +100,7 @@ describe("Timelock Execute", function () {
       await time.increase(86400 + 14 * 86400 + 1);
 
       await expect(
-        timelock.connect(governance).execute(1)
+        timelock.connect(governance).execute(1),
       ).to.be.revertedWithCustomError(timelock, "TimelockExpired");
     });
   });
